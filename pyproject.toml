@@ -1,0 +1,20 @@
+[project]
+name = "yyyy"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "c", email = "0xe0ffff@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "strands-agents-tools>=0.3.0",
+    "strands-agents[openai]>=1.33.0",
+]
+
+[project.scripts]
+yyyy = "yyyy:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

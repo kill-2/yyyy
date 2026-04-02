@@ -1,0 +1,48 @@
+import os
+import time
+
+from strands import Agent
+from strands.handlers import PrintingCallbackHandler
+from strands.models.openai import OpenAIModel
+from strands.session.file_session_manager import FileSessionManager
+from strands_tools import editor, file_read, file_write, shell
+import yaml
+
+
+def load_config():
+    with open(os.path.expanduser("~/.yyyy/config.yml"), "r") as f:
+        config = yaml.safe_load(f)
+
+    return next(
+        key
+        for key in config.get("keys", [])
+        if key["name"] == config.get("default_key")
+    )
+
+
+def main() -> None:
+    cfg = load_config()
+
+    model = OpenAIModel(
+        client_args={
+            "api_key": cfg["api_key"],
+            "base_url": cfg["base_url"],
+        },
+        model_id=cfg["model"],
+    )
+
+    session_manager = FileSessionManager(
+        session_id=time.strftime("%y%m%d_%H%M%S"),
+        storage_dir=os.path.expanduser("~/.yyyy/sessions"),
+    )
+
+    agent = Agent(
+        model=model,
+        tools=[editor, file_read, file_write, shell],
+        session_manager=session_manager,
+        callback_handler=PrintingCallbackHandler(),
+    )
+
+    while True:
+        agent(input("> "))
+        print()
