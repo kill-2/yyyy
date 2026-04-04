@@ -2,10 +2,10 @@ import os
 import time
 
 from strands import Agent
-from strands.handlers import PrintingCallbackHandler
 from strands.models.openai import OpenAIModel
 from strands.session.file_session_manager import FileSessionManager
 from strands_tools import editor, file_read, file_write, shell
+from streamarkdown import Stream
 import yaml
 
 
@@ -18,6 +18,37 @@ def load_config():
         for key in config.get("keys", [])
         if key["name"] == config.get("default_key")
     )
+
+
+class CallbackHandler:
+    def __init__(self, stream) -> None:
+        self.stream = stream
+        self.tool_count = 0
+
+    def __call__(self, **kwargs) -> None:
+        reasoningText = kwargs.get("reasoningText", False)
+        data = kwargs.get("data", "")
+        complete = kwargs.get("complete", False)
+        tool_use = (
+            kwargs.get("event", {})
+            .get("contentBlockStart", {})
+            .get("start", {})
+            .get("toolUse")
+        )
+
+        if reasoningText:
+            print(reasoningText, end="")
+
+        if data:
+            self.stream(data)
+
+        if tool_use:
+            self.tool_count += 1
+            tool_name = tool_use["name"]
+            print(f"\nTool #{self.tool_count}: {tool_name}")
+
+        if complete:
+            self.stream(None)
 
 
 def main() -> None:
@@ -36,13 +67,16 @@ def main() -> None:
         storage_dir=os.path.expanduser("~/.yyyy/sessions"),
     )
 
+    stream = Stream()
+
     agent = Agent(
         model=model,
         tools=[editor, file_read, file_write, shell],
         session_manager=session_manager,
-        callback_handler=PrintingCallbackHandler(),
+        callback_handler=CallbackHandler(stream),
     )
 
     while True:
         agent(input("> "))
+        stream(None)
         print()
