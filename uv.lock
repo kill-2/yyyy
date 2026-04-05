@@ -1694,9 +1694,10 @@ wheels = [
 
 [[package]]
 name = "yyyy"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "." }
 dependencies = [
+    { name = "prompt-toolkit" },
     { name = "strands-agents", extra = ["openai"] },
     { name = "strands-agents-tools" },
     { name = "streamarkdown" },
@@ -1704,6 +1705,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "prompt-toolkit", specifier = ">=3.0.52" },
     { name = "strands-agents", extras = ["openai"], specifier = ">=1.33.0" },
     { name = "strands-agents-tools", specifier = ">=0.3.0" },
     { name = "streamarkdown", specifier = ">=0.1.2" },

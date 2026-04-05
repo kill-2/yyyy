@@ -1,6 +1,7 @@
 import os
 import time
 
+from prompt_toolkit import PromptSession, styles
 from strands import Agent
 from strands.models.openai import OpenAIModel
 from strands.session.file_session_manager import FileSessionManager
@@ -18,6 +19,19 @@ def load_config():
         for key in config.get("keys", [])
         if key["name"] == config.get("default_key")
     )
+
+
+class Prompt:
+    def __init__(self) -> None:
+        self.session = PromptSession()
+
+    def __call__(self):
+        return self.session.prompt(
+            "> ",
+            multiline=True,
+            style=styles.Style.from_dict({"": "#32cd32"}),
+            prompt_continuation=(lambda width, *_: " " * width),
+        ).strip()
 
 
 class CallbackHandler:
@@ -76,7 +90,11 @@ def main() -> None:
         callback_handler=CallbackHandler(stream),
     )
 
+    prompt = Prompt()
+
     while True:
-        agent(input("> "))
+        quest = prompt()
+        print()
+        agent(quest)
         stream(None)
         print()
