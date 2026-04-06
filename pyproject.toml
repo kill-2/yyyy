@@ -1,6 +1,6 @@
 [project]
 name = "yyyy"
-version = "0.1.2"
+version = "0.1.3"
 description = "Agent"
 readme = "README.md"
 authors = [
@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 dependencies = [
     "prompt-toolkit>=3.0.52",
     "strands-agents-tools>=0.3.0",
-    "strands-agents[openai]>=1.33.0",
+    "strands-agents[anthropic,openai]>=1.33.0",
     "streamarkdown>=0.1.2",
 ]
 
