@@ -1,8 +1,10 @@
 import os
+import logging
 import time
 
 from prompt_toolkit import PromptSession, styles
 from strands import Agent
+from strands.agent.conversation_manager import SummarizingConversationManager
 from strands.models.anthropic import AnthropicModel
 from strands.models.openai import OpenAIModel
 from strands.session.file_session_manager import FileSessionManager
@@ -30,6 +32,7 @@ def pick_model():
                 "base_url": cfg["base_url"],
             },
             model_id=cfg["model"],
+            params={"max_tokens": cfg.get("max_tokens", 4096)},
         )
 
     if provider == "anthropic":
@@ -60,6 +63,7 @@ class CallbackHandler:
     def __init__(self, stream) -> None:
         self.stream = stream
         self.tool_count = 0
+        self.last_type = "none"
 
     def __call__(self, **kwargs) -> None:
         reasoningText = kwargs.get("reasoningText", False)
@@ -73,21 +77,34 @@ class CallbackHandler:
         )
 
         if reasoningText:
-            print(reasoningText, end="")
+            self.__newline("reasoningText")
+            self.stream(None)
+            print(f"\033[90m{reasoningText}\033[0m", end="")
 
         if data:
+            self.__newline("data")
             self.stream(data)
 
         if tool_use:
+            self.__newline("tool_use")
             self.tool_count += 1
             tool_name = tool_use["name"]
-            print(f"\nTool #{self.tool_count}: {tool_name}")
+            self.stream(None)
+            print(f"\n\033[37mTool #{self.tool_count}: {tool_name}\033[0m")
 
         if complete:
             self.stream(None)
 
+    def __newline(self, current_type):
+        if self.last_type != current_type:
+            if self.last_type != 'none':
+                print()
+            self.last_type = current_type
+
 
 def main() -> None:
+    logging.getLogger("strands").setLevel(logging.ERROR)
+
     session_manager = FileSessionManager(
         session_id=time.strftime("%y%m%d_%H%M%S"),
         storage_dir=os.path.expanduser("~/.yyyy/sessions"),
@@ -98,6 +115,7 @@ def main() -> None:
     agent = Agent(
         model=pick_model(),
         tools=[editor, file_read, file_write, shell],
+        conversation_manager=SummarizingConversationManager(),
         session_manager=session_manager,
         callback_handler=CallbackHandler(stream),
     )
